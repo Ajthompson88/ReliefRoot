@@ -15,7 +15,8 @@ def connect_to_database():
         port=os.getenv("POSTGRES_PORT"),
         dbname=os.getenv("POSTGRES_DB"),
         user=os.getenv("POSTGRES_USER"),
-        password=os.getenv("POSTGRES_PASSWORD")
+        password=os.getenv("POSTGRES_PASSWORD"),
+        connect_timeout=5
     )
     return connection
 
@@ -37,12 +38,20 @@ def display_about():
     print("ReliefRoot CLI is a Python tool for interacting with the ReliefRoot PostgreSQL database.")
 
 
-def display_records(records, column_names):
+def display_records(records, column_names, table_name):
+    sensitive_columns = {
+        "session": {"sid", "sess"},
+        "User": {"password", "passwordHash", "resetToken"}
+    }
+
     for record_number, record in enumerate(records, start=1):
         print(f"\nRecord {record_number}:")
 
         for column_name, value in zip(column_names, record):
-            if isinstance(value, Decimal):
+            if column_name in sensitive_columns.get(table_name, set()):
+                value = "[REDACTED]"
+
+            elif isinstance(value, Decimal):
                 value = f"{value:.2f}"
 
             print(f"  {column_name}: {value}")
@@ -65,7 +74,11 @@ def list_tables():
 
 def view_records():
     print("View table records")
-    table_name = input("Enter table name: ")
+    table_name = input("Enter table name: ").strip()
+
+    if not table_name:
+            print("ERROR: Table name cannot be empty.")
+            return
 
     with connect_to_database() as connection, connection.cursor() as cursor:
         cursor.execute("""
@@ -89,7 +102,7 @@ def view_records():
             column_names = [column.name for column in cursor.description]
 
             if records:
-                display_records(records, column_names)
+                display_records(records, column_names, table_name)
             else:
                 print(f"No records found in '{table_name}'.")
         else:
@@ -98,7 +111,11 @@ def view_records():
 
 def search_records():
     print("Search database records")
-    table_name = input("Enter table name: ")
+    table_name = input("Enter table name: ").strip()
+
+    if not table_name:
+        print("ERROR: Table name cannot be empty.")
+        return
 
     with connect_to_database() as connection, connection.cursor() as cursor:
         cursor.execute("""
@@ -112,7 +129,11 @@ def search_records():
 
         if result:
             print(f"Table '{table_name}' found!")
-            column_name = input("Enter column name: ")
+            column_name = input("Enter column name: ").strip()
+
+            if not column_name:
+                print("ERROR: Column name cannot be empty.")
+                return
 
             cursor.execute("""
                 SELECT column_name, data_type
@@ -126,8 +147,11 @@ def search_records():
 
             if column_result:
                 print(f"Column '{column_name}' found in table '{table_name}'!")
-                search_value = input("Enter search value: ")
+                search_value = input("Enter search value: ").strip()
 
+                if not search_value:
+                    print("ERROR: Search value cannot be empty.")
+                    return
 
                 query = sql.SQL(
                     "SELECT * FROM {} WHERE {}::text ILIKE %s LIMIT 10;"
@@ -142,7 +166,7 @@ def search_records():
                 column_names = [column.name for column in cursor.description]
 
                 if records:
-                    display_records(records, column_names)
+                    display_records(records, column_names, table_name)
                 else:
                     print(f"No records found matching '{search_value}'.")
 
@@ -232,7 +256,14 @@ def main():
     while running:
         display_menu()
         selected_option = input("Select an option (1-6): ")
-        running = handle_choice(selected_option)
+
+        try:
+            running = handle_choice(selected_option)
+
+        except psycopg.OperationalError:
+            print("\nERROR: Unable to connect to PostgreSQL.")
+            print("Check your database connection and Docker container.")
+            print("Returning to main menu...\n")
 
 
 if __name__ == "__main__":
