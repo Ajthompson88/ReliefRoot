@@ -13,6 +13,23 @@ real usage history.
 
 ---
 
+## Table of Contents
+
+- [Mission](#mission)
+- [Vision](#vision)
+- [Current Development Status](#current-development-status)
+- [Technology Stack](#technology-stack)
+- [Architecture](#architecture)
+- [Repository Structure](#repository-structure)
+- [API Endpoint Reference](#api-endpoint-reference)
+- [Authentication and Security](#authentication-and-security)
+- [Python Database CLI](#python-database-cli)
+- [Local Development Setup](#local-development-setup)
+- [Testing and Continuous Integration](#testing-and-continuous-integration)
+- [Project Documentation](#project-documentation)
+
+---
+
 ## Mission
 
 ReliefRoot exists to answer one question:
@@ -50,17 +67,26 @@ Long-term goals include:
 
 ## Current Development Status
 
-**Project Phase:** Sprint 1 — Backend Database & API Foundation
+**Project Phase:** Sprint 1 — Backend Development & API Stabilization
 
-The current development focus is the backend database foundation and
-analytics-ready session tracking.
+ReliefRoot has established its backend database and API foundation.
+Current development focuses on backend reliability, security,
+automated testing, developer tooling, and preparation for frontend
+development.
 
 ### Completed
+
+#### Project Foundation
 
 - Professional monorepo and repository structure
 - Development standards and documentation architecture
 - Git workflow and GitHub Actions CI
-- Dockerized PostgreSQL development database
+- ESLint, Prettier, Husky, and lint-staged configuration
+
+#### Database
+
+- Dockerized PostgreSQL 16 development database
+- Localhost-restricted database network access
 - Prisma 7 configuration and migration workflow
 - Organization-centered relational data model
 - Global cultivar reference model
@@ -69,26 +95,167 @@ analytics-ready session tracking.
 - Metric and effect categorization
 - Prisma seed workflow
 - Default Metric and Effect reference data
-- Reusable Prisma Client for the API
+
+#### Backend API
+
+- Reusable Prisma Client
 - Express routing and global error handling
+- Versioned REST API (`/api/v1`)
+- Health check endpoint
+- Metric and Effect reference endpoints
+- Cultivar CRUD endpoints
+- Product CRUD endpoints
+- Consumption session CRUD endpoints
+- Organization retrieval and update endpoints
+
+#### Authentication and Security
+
+- User registration and login
+- Argon2 password hashing
+- PostgreSQL-backed session authentication
+- Authentication and authorization middleware
+- Role-based cultivar write permissions
+- Organization-scoped data access
+- Request payload validation
+- Username normalization and duplicate detection
+
+#### Testing and Continuous Integration
+
+- Automated HTTP integration regression tests
+- Authentication and authorization coverage
+- Request payload validation coverage
+- Organization isolation coverage
+- Automated Prisma generation and validation
+- Automated linting and formatting checks
+- Automated TypeScript compilation
+- GitHub Actions CI using Node.js 22
+
+#### Developer Tooling
+
+- Python-based PostgreSQL database CLI
+- Database table discovery
+- Database record inspection
+- Database record searching
+- Database statistics
 
 ### Current Focus
 
-- Connect the Express API to Prisma
-- Implement read-only Metric and Effect endpoints
-- Implement core CRUD endpoints
-- Exercise the complete data model through Postman
+- Backend reliability and error-handling improvements
+- Authentication session migration management
+- Product deletion conflict handling
+- CI dependency security review
+- Python CLI usability and input validation
+- Development documentation updates
+- Preparation for frontend development
+
+Active and completed development tasks are maintained in
+[TODO.md](TODO.md).
+
+---
+
+## Technology Stack
+
+### Backend
+
+| Technology        | Purpose                                   |
+| ----------------- | ----------------------------------------- |
+| Node.js 22        | Server-side JavaScript runtime            |
+| TypeScript        | Static typing and application development |
+| Express 5         | REST API framework                        |
+| Prisma 7          | Type-safe ORM and database migrations     |
+| PostgreSQL 16     | Relational database                       |
+| Argon2            | Secure password hashing                   |
+| Express Session   | Server-side session management            |
+| connect-pg-simple | PostgreSQL-backed session storage         |
+
+### Developer Tooling
+
+| Technology     | Purpose                                  |
+| -------------- | ---------------------------------------- |
+| Python         | Database CLI development                 |
+| Psycopg 3      | PostgreSQL connectivity from Python      |
+| python-dotenv  | Python environment configuration         |
+| Docker         | Containerized development infrastructure |
+| Docker Compose | Container orchestration                  |
+| Postman        | Manual API testing and validation        |
+
+### Code Quality and Automation
+
+| Technology          | Purpose                               |
+| ------------------- | ------------------------------------- |
+| ESLint              | Static code analysis                  |
+| Prettier            | Consistent code formatting            |
+| Husky               | Git hook management                   |
+| lint-staged         | Pre-commit validation of staged files |
+| Node.js Test Runner | Automated backend regression testing  |
+| tsx                 | TypeScript execution                  |
+| GitHub Actions      | Continuous integration                |
+| Git                 | Version control                       |
+
+### Frontend
+
+Frontend development is planned for a future development phase.
+The repository currently maintains a dedicated application scaffold
+under `apps/web/`.
 
 ---
 
 ## Architecture
 
-ReliefRoot currently uses an organization-centered relational data model
+ReliefRoot follows a backend-first, modular monorepo architecture
+designed to separate application logic, database infrastructure,
+developer tooling, and shared resources.
+
+### Backend Architecture
+
+The backend implements a layered REST API using Express and TypeScript.
+Each layer maintains a distinct responsibility to improve maintainability,
+testability, and separation of concerns.
+
+| Layer       | Responsibility                                                |
+| ----------- | ------------------------------------------------------------- |
+| Routes      | Define API endpoints and middleware execution                 |
+| Middleware  | Authentication, authorization, validation, and error handling |
+| Controllers | Process HTTP requests and coordinate responses                |
+| Services    | Implement business logic and database operations              |
+| Prisma      | Provide type-safe database access                             |
+| PostgreSQL  | Persist application and authentication session data           |
+
+### API Request Lifecycle
+
+```text
+Client
+  |
+  v
+Express Router
+  |
+  v
+Middleware
+  |
+  v
+Controller
+  |
+  v
+Service
+  |
+  v
+Prisma Client
+  |
+  v
+PostgreSQL
+```
+
+### Database Architecture
+
+ReliefRoot uses an organization-centered relational data model
 backed by PostgreSQL and Prisma.
 
-<!-- Screenshot:
-docs/screenshots/database/prisma-schema-overview.png
--->
+Organization-scoped resources are isolated through authenticated
+application logic, while global reference data provides standardized
+information across organizations.
+
+The relational model establishes a foundation for future analytics,
+cultivation tracking, and data-driven insights.
 
 ![ReliefRoot Prisma schema](docs/screenshots/2026-08-31-01-prisma-schema-overview.png)
 
@@ -102,38 +269,61 @@ docs/screenshots/database/prisma-schema-overview.png
 
 - The default effect reference data captures common positive, cognitive, social, physical, and negative outcomes reported during a session.
 
-![ReliefRoot seeded metrics](docs/screenshots/2026-08-31-03-prisma-effects-seed.png)
+![ReliefRoot seeded effects](docs/screenshots/2026-08-31-03-prisma-effects-seed.png)
 
-### Current Database Flow
+### Current Database Relationships
+
+The database separates organization-scoped application data from
+globally shared reference data.
+
+#### Organization-Scoped Data
 
 ```text
 Organization
 ├── User
 ├── Product
-│   └── Cultivar
+│   └── Session (associated sessions)
 └── Session
     ├── SessionMetric
-    │   └── Metric
     └── SessionEffect
-        └── Effect
 ```
 
-### Current File Structure
+#### Global Reference Data
+
+```text
+Cultivar
+└── Product (optional cultivar reference)
+
+Metric
+└── SessionMetric
+
+Effect
+└── SessionEffect
+```
+
+Products reference cultivars, while session metrics and session effects
+reference standardized global definitions.
+
+This separation supports consistent analytics across organizations
+while maintaining organization-level data isolation through the API.
+
+For additional database documentation, see
+[Database Documentation](docs/database/README.md).
+
+### Repository Structure
 
 ```text
 ReliefRoot/
 ├── .github/
-├── .husky/
-├── .idea/
+│   └── workflows/          # Continuous integration
+├── .husky/                 # Git hooks
 │
 ├── apps/
 │   ├── api/
-│   │   ├── dist/
 │   │   ├── src/
 │   │   │   ├── config/
 │   │   │   ├── controllers/
 │   │   │   ├── generated/
-│   │   │   │   └── prisma/
 │   │   │   ├── lib/
 │   │   │   ├── middleware/
 │   │   │   ├── models/
@@ -147,8 +337,7 @@ ReliefRoot/
 │   │   ├── package.json
 │   │   └── tsconfig.api.json
 │   │
-│   └── web/
-│       └── index.ts
+│   └── web/                # Future frontend application
 │
 ├── database/
 │   ├── prisma/
@@ -159,10 +348,16 @@ ReliefRoot/
 │   ├── sql/
 │   └── README.md
 │
-├── docker/
-├── docs/
-├── packages/
-├── scripts/
+├── docker/                 # Container infrastructure
+├── docs/                   # Project documentation
+├── packages/               # Reserved for shared packages
+├── scripts/                # Development automation
+│
+├── tools/
+│   └── db-cli/
+│       ├── tests/
+│       ├── main.py
+│       └── requirements.txt
 │
 ├── .editorconfig
 ├── .env.example
@@ -171,7 +366,706 @@ ReliefRoot/
 ├── .prettierrc
 ├── eslint.config.mjs
 ├── package.json
+├── package-lock.json
 ├── prisma.config.ts
-├── README.md
-└── tsconfig.base.json
+├── tsconfig.base.json
+├── TODO.md
+└── README.md
 ```
+
+The repository is organized around separation of concerns,
+allowing the backend API, frontend application, database
+infrastructure, and developer tooling to evolve independently.
+
+---
+
+## API Endpoint Reference
+
+ReliefRoot exposes a versioned REST API under the `/api/v1` base path.
+
+The API separates public reference data from authenticated,
+organization-scoped resources.
+
+### System
+
+| Method | Endpoint  | Description      | Access |
+| ------ | --------- | ---------------- | ------ |
+| GET    | `/health` | API health check | Public |
+
+### Authentication
+
+| Method | Endpoint         | Description                                  | Access        |
+| ------ | ---------------- | -------------------------------------------- | ------------- |
+| POST   | `/auth/register` | Register a user and organization             | Public        |
+| POST   | `/auth/login`    | Authenticate a user                          | Public        |
+| POST   | `/auth/logout`   | Terminate the current authentication session | Authenticated |
+| GET    | `/auth/me`       | Retrieve the authenticated user              | Authenticated |
+
+### Organizations
+
+| Method | Endpoint             | Description                       | Access        |
+| ------ | -------------------- | --------------------------------- | ------------- |
+| GET    | `/organizations`     | Retrieve accessible organizations | Authenticated |
+| GET    | `/organizations/:id` | Retrieve an organization          | Authenticated |
+| PATCH  | `/organizations/:id` | Update an organization            | Authorized    |
+
+### Cultivars
+
+| Method | Endpoint         | Description         | Access |
+| ------ | ---------------- | ------------------- | ------ |
+| GET    | `/cultivars`     | Retrieve cultivars  | Public |
+| GET    | `/cultivars/:id` | Retrieve a cultivar | Public |
+| POST   | `/cultivars`     | Create a cultivar   | Admin  |
+| PATCH  | `/cultivars/:id` | Update a cultivar   | Admin  |
+| DELETE | `/cultivars/:id` | Delete a cultivar   | Admin  |
+
+### Products
+
+| Method | Endpoint        | Description                    | Access        |
+| ------ | --------------- | ------------------------------ | ------------- |
+| GET    | `/products`     | Retrieve organization products | Authenticated |
+| GET    | `/products/:id` | Retrieve a product             | Authenticated |
+| POST   | `/products`     | Create a product               | Authenticated |
+| PATCH  | `/products/:id` | Update a product               | Authenticated |
+| DELETE | `/products/:id` | Delete a product               | Authenticated |
+
+### Consumption Sessions
+
+| Method | Endpoint        | Description                    | Access        |
+| ------ | --------------- | ------------------------------ | ------------- |
+| GET    | `/sessions`     | Retrieve consumption sessions  | Authenticated |
+| GET    | `/sessions/:id` | Retrieve a consumption session | Authenticated |
+| POST   | `/sessions`     | Create a consumption session   | Authenticated |
+| PATCH  | `/sessions/:id` | Update a consumption session   | Authenticated |
+| DELETE | `/sessions/:id` | Delete a consumption session   | Authenticated |
+
+### Reference Data
+
+| Method | Endpoint   | Description                              | Access |
+| ------ | ---------- | ---------------------------------------- | ------ |
+| GET    | `/metrics` | Retrieve standardized metric definitions | Public |
+| GET    | `/effects` | Retrieve standardized effect definitions | Public |
+
+All endpoint paths listed above are relative to `/api/v1`.
+
+Authenticated product and consumption session operations are
+restricted to the user's organization.
+
+### Access Levels
+
+| Access Level  | Description                                                   |
+| ------------- | ------------------------------------------------------------- |
+| Public        | Authentication is not required                                |
+| Authenticated | A valid authentication session is required                    |
+| Authorized    | Authentication and resource-specific permissions are required |
+| Admin         | The ADMIN role is required                                    |
+
+---
+
+## Authentication and Security
+
+ReliefRoot implements server-side, session-based authentication
+with PostgreSQL-backed session persistence.
+
+Security is designed around authenticated identity, role-based
+authorization, organization-level data isolation, and request validation.
+
+### Authentication Architecture
+
+- Argon2 password hashing
+- Express Session for authentication session management
+- PostgreSQL-backed session storage using connect-pg-simple
+- Cookie-based session identification
+- Authentication middleware for protected endpoints
+- Session termination through logout
+- Environment-based configuration of session secrets
+
+### Authentication Flow
+
+```text
+Client
+  |
+  v
+Login Request
+  |
+  v
+Credential Validation
+  |
+  v
+Argon2 Password Verification
+  |
+  v
+Authentication Session Created
+  |
+  ├── PostgreSQL Session Storage
+  |
+  └── Session Cookie Returned to Client
+```
+
+Subsequent authenticated requests use the session cookie to identify
+the corresponding server-side authentication session.
+
+### Role-Based Access Control
+
+ReliefRoot defines three user roles within the database schema.
+
+| Role   | Description                           |
+| ------ | ------------------------------------- |
+| OWNER  | Organization ownership role           |
+| ADMIN  | Administrative role                   |
+| MEMBER | Standard organization membership role |
+
+Role-based authorization is currently implemented for global
+cultivar write operations.
+
+Additional role-specific permissions will be expanded as
+organization management functionality develops.
+
+### Organization-Level Data Isolation
+
+ReliefRoot uses an organization-centered data access model.
+
+- Users are associated with an organization.
+- Products belong to an organization.
+- Consumption sessions belong to an organization.
+- Protected resource operations enforce organization boundaries.
+- Global reference data remains shared across organizations.
+
+Organization isolation is enforced through application-level
+authorization and database query constraints.
+
+### Input Validation
+
+Incoming requests are validated before database operations
+are performed.
+
+Implemented validation includes:
+
+- Required field validation
+- Request payload structure validation
+- Username normalization
+- Duplicate identity detection
+- Consumption session payload validation
+- Authentication and authorization checks
+
+### Infrastructure Security
+
+- PostgreSQL development port restricted to localhost
+- Database credentials managed through environment variables
+- Authentication session secrets excluded from source control
+- Example environment configuration provided through `.env.example`
+
+### Ongoing Security Improvements
+
+Security remains an active development responsibility.
+
+Planned improvements include:
+
+- Managed authentication session table migrations
+- Consistent malformed request handling
+- CI dependency lifecycle script security review
+- Removal of unnecessary HTTP framework identification headers
+
+Security-related development tasks are tracked in [TODO.md](TODO.md).
+
+---
+
+## Python Database CLI
+
+ReliefRoot includes a standalone Python-based command-line interface
+designed to simplify database inspection, development, and troubleshooting
+without requiring a graphical database management application.
+
+The CLI connects directly to the PostgreSQL development database
+and operates independently of the Express API.
+
+### Implemented Features
+
+| Feature                   | Description                                                   |
+| ------------------------- | ------------------------------------------------------------- |
+| Table Discovery           | Retrieve available database tables                            |
+| Record Inspection         | View records from a selected table                            |
+| Record Searching          | Search database records using user-provided criteria          |
+| Database Statistics       | Retrieve record counts across database tables                 |
+| Interactive Menu          | Navigate available database operations                        |
+| Environment Configuration | Configure database connectivity through environment variables |
+
+### CLI Architecture
+
+```text
+Developer
+    |
+    v
+Interactive CLI Menu
+    |
+    v
+Database Operation
+    |
+    v
+Psycopg
+    |
+    v
+PostgreSQL
+```
+
+### Technology
+
+The CLI is developed using:
+
+- Python
+- Psycopg 3
+- python-dotenv
+- PostgreSQL
+- Python virtual environments
+
+### Database Access and Safety
+
+The CLI is currently intended for local development and
+read-only database inspection.
+
+Database access considerations include:
+
+- Environment-based database connection configuration
+- Parameterized SQL queries for user-provided values
+- Safe SQL identifier composition
+- Table existence validation
+- Limited record retrieval
+
+The CLI connects directly to PostgreSQL and does not use
+the Express API's authentication or organization-level
+authorization middleware.
+
+Access should therefore remain restricted to trusted
+development environments.
+
+### CLI Directory Structure
+
+```text
+tools/db-cli/
+├── tests/
+├── main.py
+└── requirements.txt
+```
+
+### Development Roadmap
+
+Future CLI improvements may include:
+
+- Improved interactive table selection
+- Consistent input validation
+- Improved record output formatting
+- Expanded automated test coverage
+- Advanced search and filtering
+- Database health diagnostics
+- Developer workflow automation
+
+The CLI also serves as an independent environment for exploring
+Python development, SQL composition, database connectivity,
+and automated testing within the ReliefRoot ecosystem.
+
+---
+
+## Local Development Setup
+
+### Prerequisites
+
+Ensure the following tools are installed before setting up ReliefRoot.
+
+| Requirement | Version                                   |
+| ----------- | ----------------------------------------- |
+| Node.js     | 22.x                                      |
+| npm         | Compatible with Node.js 22                |
+| Git         | Current stable version                    |
+| Docker      | Docker Compose support required           |
+| Python      | 3.14 (required only for the database CLI) |
+
+PostgreSQL is provided through Docker and does not require a
+separate local installation.
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/Ajthompson88/ReliefRoot.git
+cd ReliefRoot
+```
+
+### 2. Install Dependencies
+
+From the repository root, run:
+
+```bash
+npm ci
+```
+
+This installs the project dependencies using the committed
+dependency lockfile.
+
+### 3. Configure Environment Variables
+
+Create a local environment configuration from the provided
+example file.
+
+```bash
+cp .env.example .env
+```
+
+Configure the required environment variables:
+
+```dotenv
+DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5433/reliefroot"
+SESSION_SECRET="replace-with-a-secure-random-secret"
+```
+
+The database credentials shown above are intended for local
+development only.
+
+Never commit actual environment secrets or production credentials
+to source control.
+
+### 4. Start the Database
+
+Start the PostgreSQL development container:
+
+```bash
+npm run docker:up
+```
+
+Verify the container is running:
+
+```bash
+npm run docker:ps
+```
+
+The development database is configured with the following settings:
+
+| Setting         | Value               |
+| --------------- | ------------------- |
+| Database Engine | PostgreSQL 16       |
+| Container       | reliefroot-postgres |
+| Host            | 127.0.0.1           |
+| Host Port       | 5433                |
+| Container Port  | 5432                |
+| Database        | reliefroot          |
+
+### 5. Initialize Prisma
+
+Generate the Prisma Client:
+
+```bash
+npm run prisma:generate
+```
+
+Validate the Prisma schema:
+
+```bash
+npm run prisma:validate
+```
+
+Apply database migrations:
+
+```bash
+npm run prisma:migrate
+```
+
+Populate the default reference data:
+
+```bash
+npm run prisma:seed
+```
+
+### 6. Start the Backend API
+
+From the repository root:
+
+```bash
+cd apps/api
+npm run dev
+```
+
+The API runs in development watch mode, allowing source code
+changes to be reflected automatically.
+
+API endpoints are available under the `/api/v1` base path.
+
+### 7. Inspect the Database
+
+Prisma Studio provides a graphical interface for inspecting
+database records.
+
+From the repository root:
+
+```bash
+npm run prisma:studio
+```
+
+Alternatively, developers can use the standalone Python
+database CLI.
+
+### Python CLI Setup
+
+Navigate to the CLI directory:
+
+```bash
+cd tools/db-cli
+```
+
+Create a Python virtual environment:
+
+```bash
+python -m venv .venv
+```
+
+Activate the virtual environment.
+
+Windows (Git Bash):
+
+```bash
+source .venv/Scripts/activate
+```
+
+Windows (PowerShell):
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+Linux and macOS:
+
+```bash
+source .venv/bin/activate
+```
+
+Install the Python dependencies:
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+Create a `.env` file within `tools/db-cli/` containing:
+
+```dotenv
+POSTGRES_HOST=127.0.0.1
+POSTGRES_PORT=5433
+POSTGRES_DB=reliefroot
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=postgres
+```
+
+Start the CLI:
+
+```bash
+python main.py
+```
+
+The PostgreSQL development container must be running before
+launching the CLI.
+
+### Infrastructure Management
+
+The repository provides several convenience scripts for
+managing the development database.
+
+| Command                  | Purpose                         |
+| ------------------------ | ------------------------------- |
+| `npm run docker:up`      | Start database infrastructure   |
+| `npm run docker:down`    | Stop database infrastructure    |
+| `npm run docker:restart` | Restart database infrastructure |
+| `npm run docker:logs`    | Inspect container logs          |
+| `npm run docker:ps`      | Display container status        |
+
+### Prisma Management
+
+| Command                   | Purpose                                    |
+| ------------------------- | ------------------------------------------ |
+| `npm run prisma:generate` | Generate Prisma Client                     |
+| `npm run prisma:validate` | Validate the Prisma schema                 |
+| `npm run prisma:migrate`  | Execute the development migration workflow |
+| `npm run prisma:status`   | Inspect migration status                   |
+| `npm run prisma:seed`     | Populate reference data                    |
+| `npm run prisma:studio`   | Launch Prisma Studio                       |
+| `npm run prisma:format`   | Format the Prisma schema                   |
+
+---
+
+## Testing and Continuous Integration
+
+ReliefRoot incorporates automated testing, static analysis,
+schema validation, and continuous integration to improve
+application reliability and maintainability.
+
+### Backend Testing
+
+The backend uses the native Node.js Test Runner with tsx
+to execute TypeScript-based regression tests.
+
+Automated test coverage currently focuses on:
+
+- User authentication
+- Authentication session management
+- Role-based authorization
+- Cultivar access permissions
+- Organization-level data isolation
+- Request payload validation
+- Consumption session validation
+- Invalid request handling
+
+Backend regression tests exercise the Express application
+while using mocked database dependencies to isolate
+application behavior.
+
+### Python CLI Testing
+
+The Python database CLI maintains a separate test directory
+for validating CLI behavior.
+
+Current testing efforts focus on:
+
+- User input validation
+- Table selection validation
+- Invalid input handling
+- Database operation behavior
+
+Python CLI testing will continue to expand alongside
+the development of new CLI functionality.
+
+### Local Validation
+
+The following commands should be executed from the repository
+root before submitting significant application changes.
+
+| Command                   | Purpose                          |
+| ------------------------- | -------------------------------- |
+| `npm run prisma:generate` | Generate the Prisma Client       |
+| `npm run prisma:validate` | Validate the database schema     |
+| `npm run lint`            | Identify code quality issues     |
+| `npm run format:check`    | Verify formatting consistency    |
+| `npm run build`           | Compile the TypeScript backend   |
+| `npm test`                | Execute backend regression tests |
+
+Recommended validation sequence:
+
+```bash
+npm run prisma:generate
+npm run prisma:validate
+npm run lint
+npm run format:check
+npm run build
+npm test
+```
+
+### Continuous Integration
+
+GitHub Actions provides automated validation of repository
+changes through a Node.js 22 development environment.
+
+The continuous integration pipeline includes:
+
+```text
+Repository Change
+       |
+       v
+GitHub Actions
+       |
+       v
+Dependency Installation
+       |
+       v
+Prisma Client Generation
+       |
+       v
+Prisma Schema Validation
+       |
+       v
+Linting and Formatting Checks
+       |
+       v
+TypeScript Compilation
+       |
+       v
+Automated Regression Tests
+       |
+       v
+CI Result
+```
+
+This pipeline helps identify regressions, compilation errors,
+schema inconsistencies, and code quality issues before
+changes are integrated.
+
+### Git Hooks
+
+Husky and lint-staged provide local pre-commit validation
+of staged source files.
+
+These tools help maintain consistent formatting and code
+quality throughout the development process.
+
+Local Git hooks complement continuous integration but
+do not replace automated CI validation.
+
+### Testing Roadmap
+
+Future testing improvements may include:
+
+- Expanded backend regression coverage
+- Database-backed integration testing
+- Authentication session persistence testing
+- Database constraint and relationship testing
+- Expanded Python CLI test coverage
+- End-to-end application testing
+- Automated test coverage reporting
+
+Testing is treated as an ongoing development responsibility
+rather than a one-time implementation task.
+
+---
+
+## Project Documentation
+
+ReliefRoot maintains dedicated documentation to support
+development, architectural decisions, database design,
+project planning, and long-term maintainability.
+
+### Documentation Resources
+
+| Resource                                 | Purpose                                            |
+| ---------------------------------------- | -------------------------------------------------- |
+| [Project Documentation](docs/)           | Central project documentation directory            |
+| [Database Documentation](docs/database/) | Database design and relational architecture        |
+| [Database Infrastructure](database/)     | Prisma schema, migrations, and seed resources      |
+| [Screenshots](docs/screenshots/)         | Visual documentation and implementation references |
+| [Development Task Tracker](TODO.md)      | Active, planned, and completed development tasks   |
+| [API Source](apps/api/)                  | Backend application implementation                 |
+| [Database CLI](tools/db-cli/)            | Python-based database developer tooling            |
+
+### Documentation Standards
+
+Project documentation is maintained alongside application
+development and is intended to reflect the current state
+of the implementation.
+
+Documentation priorities include:
+
+- Architectural decision records (ADRs)
+- Entity relationship diagrams (ERDs)
+- Database schema documentation
+- API behavior and endpoint documentation
+- Development environment configuration
+- Sprint planning and progress tracking
+- Developer onboarding
+- Testing and validation procedures
+
+### Documentation Maintenance
+
+Documentation should be reviewed when changes affect:
+
+- Application architecture
+- Database schemas and relationships
+- API contracts
+- Authentication and authorization
+- Development workflows
+- Infrastructure configuration
+- Project dependencies
+
+Documentation is treated as part of the development
+lifecycle rather than a separate activity.

@@ -25,7 +25,9 @@
         "prisma:validate": "prisma validate",
         "prisma:format": "prisma format",
         "prisma:status": "prisma migrate status",
-        "prisma:seed": "prisma db seed"
+        "prisma:seed": "prisma db seed",
+        "cli": "python tools/db-cli/main.py",
+        "cli:test": "python -m unittest discover -s tools/db-cli/tests -v"
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",
