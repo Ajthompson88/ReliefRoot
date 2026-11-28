@@ -63,50 +63,51 @@ def list_tables():
             SELECT table_name
             FROM information_schema.tables
             WHERE table_schema = 'public'
+            AND table_name != '_prisma_migrations'
+            AND table_name != 'session'
             ORDER BY table_name;
         """)
         tables = cursor.fetchall()
 
+    table_names = []
     print("Database tables:")
-    for table in tables:
-        print(f" - {table[0]}")
-
+    for number, table in enumerate(tables, start=1):
+        table_names.append(table[0])
+        print(f"{number}. {table[0]}")
+    return table_names
 
 def view_records():
     print("View table records")
-    table_name = input("Enter table name: ").strip()
+    available_tables = list_tables()
 
-    if not table_name:
-            print("ERROR: Table name cannot be empty.")
-            return
+    selection = input("Select a table number: ").strip()
+
+    try:
+        table_number = int(selection)
+    except ValueError:
+        print("ERROR: Invalid table number.")
+        return
+
+    if table_number < 1 or table_number > len(available_tables):
+        print("ERROR: Invalid table number.")
+        return
+
+    table_name = available_tables[table_number - 1]
 
     with connect_to_database() as connection, connection.cursor() as cursor:
-        cursor.execute("""
-            SELECT table_name
-            FROM information_schema.tables
-            WHERE table_schema = 'public'
-            AND table_name = %s;
-        """, (table_name,))
+        query = sql.SQL("SELECT * FROM {} LIMIT 10;").format(
+            sql.Identifier(table_name)
+        )
 
-        result = cursor.fetchone()
+        cursor.execute(query)
+        records = cursor.fetchall()
+        column_names = [column.name for column in cursor.description]
 
-        if result:
-            print(f"Table '{table_name}' found!")
-
-            query = sql.SQL("SELECT * FROM {} LIMIT 10;").format(
-                sql.Identifier(table_name)
-            )
-
-            cursor.execute(query)
-            records = cursor.fetchall()
-            column_names = [column.name for column in cursor.description]
-
-            if records:
-                display_records(records, column_names, table_name)
-            else:
-                print(f"No records found in '{table_name}'.")
+        if records:
+            display_records(records, column_names, table_name)
         else:
-            print(f"Table '{table_name}' does not exist.")
+            print(f"No records found in '{table_name}'.")
+
 
 
 def search_records():

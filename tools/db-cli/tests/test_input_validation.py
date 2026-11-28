@@ -14,7 +14,7 @@ class TestInputValidation(unittest.TestCase):
 
     @patch("main.connect_to_database")
     @patch("builtins.input", return_value="")
-    def test_view_records_rejects_empty_table(self, mock_input, mock_connection):
+    def test_view_records_rejects_empty_selection(self, mock_input, mock_connection):
         output = io.StringIO()
 
         with redirect_stdout(output):
@@ -22,8 +22,101 @@ class TestInputValidation(unittest.TestCase):
 
         result = output.getvalue()
 
-        self.assertIn("ERROR: Table name cannot be empty.", result)
-        mock_connection.assert_not_called()
+        self.assertIn("ERROR: Invalid table number.", result)
+        mock_connection.assert_called_once()
+
+
+    @patch("main.connect_to_database")
+    @patch("builtins.input", return_value="-1")
+    def test_view_records_rejects_negative_selection(self, mock_input, mock_connection):
+        output = io.StringIO()
+
+        with redirect_stdout(output):
+            view_records()
+
+        result = output.getvalue()
+
+        self.assertIn("ERROR: Invalid table number.", result)
+        mock_connection.assert_called_once()
+
+
+    @patch("main.connect_to_database")
+    @patch("builtins.input", return_value="abc")
+    def test_view_records_rejects_nonnumeric_selection(self, mock_input, mock_connection):
+        output = io.StringIO()
+
+        with redirect_stdout(output):
+            view_records()
+
+        result = output.getvalue()
+
+        self.assertIn("ERROR: Invalid table number.", result)
+        mock_connection.assert_called_once()
+
+
+    @patch("main.connect_to_database")
+    @patch("builtins.input", return_value="4")
+    def test_view_records_rejects_out_of_range_selection(self, mock_input, mock_connection):
+        output = io.StringIO()
+
+        with redirect_stdout(output):
+            view_records()
+
+        result = output.getvalue()
+
+        self.assertIn("ERROR: Invalid table number.", result)
+        mock_connection.assert_called_once()
+
+
+    @patch("main.connect_to_database")
+    @patch("builtins.input", return_value="²")
+    def test_view_records_rejects_unicode_selection(self, mock_input, mock_connection):
+        output = io.StringIO()
+
+        with redirect_stdout(output):
+            view_records()
+
+        result = output.getvalue()
+
+        self.assertIn("ERROR: Invalid table number.", result)
+        mock_connection.assert_called_once()
+
+
+    @patch("main.connect_to_database")
+    @patch("builtins.input", return_value="1.5")
+    def test_view_records_rejects_decimal_selection(self, mock_input, mock_connection):
+        output = io.StringIO()
+
+        with redirect_stdout(output):
+            view_records()
+
+        result = output.getvalue()
+
+        self.assertIn("ERROR: Invalid table number.", result)
+        mock_connection.assert_called_once()
+
+    @patch("main.connect_to_database")
+    @patch("builtins.input", return_value="0")
+    def test_view_records_rejects_zero_selection(self, mock_input, mock_connection):
+        mock_db = mock_connection.return_value.__enter__.return_value
+        mock_cursor = mock_db.cursor.return_value.__enter__.return_value
+
+        mock_cursor.fetchall.return_value = [
+            ("Cultivar",),
+            ("Metric",),
+            ("Effect",),
+        ]
+
+        output = io.StringIO()
+
+        with redirect_stdout(output):
+            view_records()
+
+        result = output.getvalue()
+
+        self.assertIn("ERROR: Invalid table number.", result)
+        mock_connection.assert_called_once()
+
 
 
     @patch("main.connect_to_database")
