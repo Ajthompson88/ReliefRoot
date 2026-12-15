@@ -29,23 +29,6 @@ Acceptance criteria:
 - [ ] Preserve historical sprint notes while clearly distinguishing the current state.
 - [ ] Verify documented commands and paths against the repository and check changed Markdown formatting.
 
-### TODO RR-009 [PLANNED]: Handle product deletion conflicts without deleting sessions
-
-Priority: Medium
-
-Sessions reference products through a restrictive foreign key. The product deletion service does not
-translate the resulting constraint error into a client response, so deleting a referenced product is
-expected to return HTTP 500. This finding is supported by the schema and service code; live database
-verification was unavailable during the health check.
-
-Acceptance criteria:
-
-- [ ] Return HTTP 409 with a clear message when sessions prevent product deletion.
-- [ ] Preserve the referenced product and its sessions when deletion is rejected.
-- [ ] Preserve organization isolation, missing-product behavior, and deletion of unreferenced products.
-- [ ] Add regression coverage for deletion conflicts and verify relevant database behavior when available.
-- [ ] Verify the tests and standard project validation pass without weakening foreign-key constraints.
-
 ### TODO RR-010 [PLANNED]: Bring session-table ownership under managed database migrations
 
 Priority: Medium
@@ -101,6 +84,40 @@ Acceptance criteria:
 None.
 
 ## Completed
+
+### TODO RR-009 [COMPLETED]: Handle product deletion conflicts without deleting sessions
+
+Priority: Medium
+
+Implemented targeted Prisma P2003 exception handling in the product deletion
+service. Foreign-key constraint violations now return HTTP 409 Conflict
+through the existing ApiError and global error-handling infrastructure.
+
+Acceptance criteria:
+
+- [x] Return HTTP 409 with a clear message when sessions prevent product deletion.
+- [x] Preserve the referenced product and its sessions when deletion is rejected.
+- [x] Preserve organization isolation, missing-product behavior, and deletion of unreferenced products.
+- [x] Add regression coverage for deletion conflicts and verify relevant database behavior when available.
+- [x] Verify the tests and standard project validation pass without weakening foreign-key constraints.
+
+Implementation notes:
+
+- Reproduced the original HTTP 500 response against the live PostgreSQL database.
+- Confirmed Prisma P2003 originated from the Session_productId_fkey constraint.
+- Added targeted exception translation within the product service.
+- Preserved unexpected exception propagation to the global error handler.
+- Verified product and session preservation directly through PostgreSQL queries.
+- Added product.integration.test.ts with six regression scenarios.
+- Preserved existing database schema and restrictive foreign-key constraints.
+
+Validation:
+
+- ESLint passed.
+- Prettier passed.
+- TypeScript build passed.
+- Product integration tests: 7/7 passed.
+- Full regression suite: 36/36 passed.
 
 ### TODO RR-008 [COMPLETED]: Preserve client responses for request-body parsing errors
 
