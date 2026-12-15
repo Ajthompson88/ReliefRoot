@@ -29,21 +29,6 @@ Acceptance criteria:
 - [ ] Preserve historical sprint notes while clearly distinguishing the current state.
 - [ ] Verify documented commands and paths against the repository and check changed Markdown formatting.
 
-### TODO RR-008 [PLANNED]: Preserve client responses for request-body parsing errors
-
-Priority: Medium
-
-The global error handler handles ApiError but converts other errors to HTTP 500, including request-body
-parser errors. A synthetic parser error carrying HTTP 400 was confirmed to become HTTP 500 during the
-health check.
-
-Acceptance criteria:
-
-- [ ] Return HTTP 400 for malformed JSON and HTTP 413 for oversized request bodies.
-- [ ] Use the existing client-error response format without exposing internal error details.
-- [ ] Preserve existing ApiError handling and HTTP 500 responses for unexpected server errors.
-- [ ] Add regression coverage for parser errors and verify the tests and standard validation pass.
-
 ### TODO RR-009 [PLANNED]: Handle product deletion conflicts without deleting sessions
 
 Priority: Medium
@@ -116,6 +101,36 @@ Acceptance criteria:
 None.
 
 ## Completed
+
+### TODO RR-008 [COMPLETED]: Preserve client responses for request-body parsing errors
+
+Priority: Medium
+
+The global error handler handles ApiError but converts other errors to HTTP 500, including request-body
+parser errors. A synthetic parser error carrying HTTP 400 was confirmed to become HTTP 500 during the
+health check.
+
+Acceptance criteria:
+
+- [x] Return HTTP 400 for malformed JSON and HTTP 413 for oversized request bodies.
+- [x] Use the existing client-error response format without exposing internal error details.
+- [x] Preserve existing ApiError handling and HTTP 500 responses for unexpected server errors.
+- [x] Add regression coverage for parser errors and verify the tests and standard validation pass.
+
+Implementation notes:
+
+- Centralized request-body parser error handling in the global error middleware.
+- Recognize `entity.parse.failed` and `entity.too.large` errors and return HTTP 400 and HTTP 413,
+  respectively.
+- Removed redundant route-specific `writeBodyErrors` middleware and its registrations.
+- Preserved existing ApiError responses and generic HTTP 500 responses for unexpected errors.
+- Added dedicated HTTP integration coverage in `apps/api/tests/error.integration.test.ts`.
+- Tests cover valid JSON, malformed JSON, oversized payloads, custom ApiError responses,
+  unexpected errors, and internal SyntaxError handling.
+- Tests use an isolated Express application with a 1 KB request-body limit. The production
+  request-body limit remains unchanged.
+- Dedicated integration tests pass (7 reported tests), and the full regression suite passes
+  (29 reported tests). ESLint, Prettier, and the production TypeScript build also pass.
 
 ### TODO RR-013 [COMPLETED]: Modernize and standardize CI execution
 

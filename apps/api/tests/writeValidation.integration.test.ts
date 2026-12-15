@@ -9,7 +9,7 @@ import session from "express-session";
 import { AcquisitionType, ProductType } from "../src/generated/prisma/enums.js";
 import prisma from "../src/lib/prisma.js";
 import { errorHandler } from "../src/middleware/error.middleware.js";
-import { writeBodyErrors } from "../src/middleware/writeValidation.middleware.js";
+
 import cultivarRouter from "../src/routes/cultivar.routes.js";
 import organizationRouter from "../src/routes/organization.routes.js";
 import productRouter from "../src/routes/product.routes.js";
@@ -103,9 +103,7 @@ test("product, cultivar and organization write validation", async (t) => {
 
     const app = express();
     app.use(express.json());
-    app.use("/api/v1/products", writeBodyErrors(true));
-    app.use("/api/v1/cultivars", writeBodyErrors(true));
-    app.use("/api/v1/organizations", writeBodyErrors(false));
+
     app.use(
         session({
             secret: "write-validation-test-only-secret",
