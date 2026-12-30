@@ -1,27 +1,7 @@
-import type { ErrorRequestHandler, RequestHandler } from "express";
+import type { RequestHandler } from "express";
 
 import { AcquisitionType, ProductType } from "../generated/prisma/enums.js";
 import { ApiError } from "../utils/apiError.js";
-
-// Express parses bodies before routing. Limit client-error translation to these write routes;
-// unrelated endpoints retain their existing error handling.
-export function writeBodyErrors(allowCreate: boolean): ErrorRequestHandler {
-    return (error, req, _res, next) => {
-        const isWrite =
-            (allowCreate && req.method === "POST" && req.path === "/") ||
-            (req.method === "PATCH" && /^\/[^/]+\/?$/.test(req.path));
-        if (
-            isWrite &&
-            error instanceof Error &&
-            "type" in error &&
-            error.type === "entity.parse.failed"
-        ) {
-            next(new ApiError(400, "Request body must be a valid JSON object."));
-            return;
-        }
-        next(error);
-    };
-}
 
 function requireObject(body: unknown, empty: boolean): asserts body is Record<string, unknown> {
     if (empty || body === null || typeof body !== "object" || Array.isArray(body)) {
