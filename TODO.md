@@ -79,7 +79,7 @@ Acceptance criteria:
 - [ ] Verify standard project validation passes.
 - [ ] Resolve the corresponding SonarCloud security finding.
 
-### TODO RR-014 [IN PROGRESS]: Harden Python database CLI execution and usability
+### TODO RR-014 [COMPLETED]: Harden Python database CLI execution and usability
 
 **Priority:** Medium
 
