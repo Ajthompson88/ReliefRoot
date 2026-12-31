@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { once } from "node:events";
-import type { AddressInfo } from "node:net";
+import { startTestServer } from "./helpers/testServer.js";
+import { cookieFor } from "./helpers/testAuth.js";
 import { test } from "node:test";
 
 import express from "express";
@@ -119,24 +119,11 @@ test("product, cultivar and organization write validation", async (t) => {
     app.use("/api/v1/cultivars", cultivarRouter);
     app.use("/api/v1/organizations", organizationRouter);
     app.use(errorHandler);
-    const server = app.listen(0, "127.0.0.1");
-    t.after(
-        () =>
-            new Promise<void>((resolve, reject) => {
-                server.close((error) => (error ? reject(error) : resolve()));
-                server.closeAllConnections();
-            })
-    );
-    await once(server, "listening");
-    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-    async function cookieFor(user: string) {
-        const response = await fetch(`${base}/test/session/${user}`, { method: "POST" });
-        assert.equal(response.status, 204);
-        return response.headers.get("set-cookie")!.split(";")[0];
-    }
-    const admin = await cookieFor("admin");
-    const member = await cookieFor("member");
-    const owner = await cookieFor("owner");
+
+    const base = await startTestServer(app, t);
+    const admin = await cookieFor(base, "admin");
+    const member = await cookieFor(base, "member");
+    const owner = await cookieFor(base, "owner");
     async function request(
         method: string,
         path: string,

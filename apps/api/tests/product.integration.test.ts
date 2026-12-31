@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { once } from "node:events";
-import type { AddressInfo } from "node:net";
 import { test } from "node:test";
+import { startTestServer } from "./helpers/testServer.js";
+import { cookieFor } from "./helpers/testAuth.js";
 
 import express from "express";
 import session from "express-session";
@@ -76,7 +76,11 @@ test("product deletion conflicts", async (t) => {
     stub(prisma.product, "findFirst", async ({ where }: { where: Record<string, unknown> }) => {
         const product = products.get(where.id as string);
 
-        return product?.organizationId === where.organizationId ? { id: product.id } : null;
+        if (!product || product.organizationId !== where.organizationId) {
+            return null;
+        }
+
+        return { id: product.id };
     });
 
     stub(prisma.product, "delete", async ({ where }: { where: { id: string } }) => {
@@ -124,29 +128,7 @@ test("product deletion conflicts", async (t) => {
     app.use("/api/v1/products", productRouter);
     app.use(errorHandler);
 
-    const server = app.listen(0, "127.0.0.1");
-
-    t.after(
-        () =>
-            new Promise<void>((resolve, reject) => {
-                server.close((error) => (error ? reject(error) : resolve()));
-                server.closeAllConnections();
-            })
-    );
-
-    await once(server, "listening");
-
-    const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-
-    async function cookieFor(userId: string) {
-        const response = await fetch(`${baseUrl}/test/session/${userId}`, {
-            method: "POST",
-        });
-
-        assert.equal(response.status, 204);
-
-        return response.headers.get("set-cookie")!.split(";")[0];
-    }
+    const baseUrl = await startTestServer(app, t);
 
     async function deleteRequest(productId: string, cookie: string) {
         return fetch(`${baseUrl}/api/v1/products/${productId}`, {
@@ -155,8 +137,8 @@ test("product deletion conflicts", async (t) => {
         });
     }
 
-    const ownerACookie = await cookieFor("owner-a");
-    const ownerBCookie = await cookieFor("owner-b");
+    const ownerACookie = await cookieFor(baseUrl, "owner-a");
+    const ownerBCookie = await cookieFor(baseUrl, "owner-b");
 
     await t.test("referenced product deletion returns 409 and preserves records", async () => {
         const productsBefore = [...products.entries()];

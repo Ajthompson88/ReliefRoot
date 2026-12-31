@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { once } from "node:events";
-import type { AddressInfo } from "node:net";
+import { startTestServer } from "./helpers/testServer.js";
+import { cookieFor } from "./helpers/testAuth.js";
 import { test } from "node:test";
 
 import express from "express";
@@ -71,22 +71,8 @@ test("cultivar HTTP access control", async (t) => {
     });
     app.use("/api/v1/cultivars", cultivarRouter);
     app.use(errorHandler);
-    const server = app.listen(0, "127.0.0.1");
-    t.after(
-        () =>
-            new Promise<void>((resolve, reject) => {
-                server.close((error) => (error ? reject(error) : resolve()));
-                server.closeAllConnections();
-            })
-    );
-    await once(server, "listening");
-    const baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
-    async function cookieFor(userId: string) {
-        const response = await fetch(`${baseUrl}/test/session/${userId}`, { method: "POST" });
-        assert.equal(response.status, 204);
-        return response.headers.get("set-cookie")!.split(";")[0];
-    }
+    const baseUrl = await startTestServer(app, t);
 
     async function request(method: string, path: string, cookie?: string, body?: unknown) {
         return fetch(`${baseUrl}/api/v1/cultivars${path}`, {
@@ -107,7 +93,7 @@ test("cultivar HTTP access control", async (t) => {
 
     for (const identity of [undefined, "deleted-user", "owner", "member"]) {
         await t.test(`${identity ?? "anonymous"} cannot write or spoof authorization`, async () => {
-            const cookie = identity ? await cookieFor(identity) : undefined;
+            const cookie = identity ? await cookieFor(baseUrl, identity) : undefined;
             const expectedStatus = !identity || identity === "deleted-user" ? 401 : 403;
             const before = [...cultivars.entries()];
             const writesBefore = writes;
@@ -136,7 +122,7 @@ test("cultivar HTTP access control", async (t) => {
     }
 
     await t.test("an admin can create, update and delete global cultivars", async () => {
-        const cookie = await cookieFor("admin");
+        const cookie = await cookieFor(baseUrl, "admin");
         const created = await request("POST", "/", cookie, { name: "New cultivar" });
         assert.equal(created.status, 201);
         assert.deepEqual((await created.json()).data, { id: "created", name: "New cultivar" });

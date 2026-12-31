@@ -110,14 +110,38 @@ Implementation notes:
 - Verified product and session preservation directly through PostgreSQL queries.
 - Added product.integration.test.ts with six regression scenarios.
 - Preserved existing database schema and restrictive foreign-key constraints.
+- Extracted shared HTTP server initialization and cleanup into
+  apps/api/tests/helpers/testServer.ts.
+- Migrated all six HTTP integration test files to the shared server helper.
+- Extracted authenticated session cookie generation into
+  apps/api/tests/helpers/testAuth.ts.
+- Migrated three integration test files to the shared authentication helper.
+- Replaced unsafe session cookie non-null assertions with explicit assertions.
+- Added a dedicated TypeScript configuration for integration tests.
+- Added the typecheck:tests npm script for static test validation.
+- Corrected potentially undefined product references in two integration tests.
+- Refactored duplicated test infrastructure identified by SonarQube without
+  weakening quality gate thresholds or excluding test files.
 
 Validation:
 
+Validation:
+
+- Prisma schema validation passed.
 - ESLint passed.
 - Prettier passed.
-- TypeScript build passed.
+- TypeScript production build passed.
+- Dedicated integration test TypeScript validation passed.
 - Product integration tests: 7/7 passed.
+- Cultivar integration tests: 7/7 passed.
+- Write validation integration tests: 9/9 passed.
 - Full regression suite: 36/36 passed.
+- Structural verification confirmed:
+    - One shared HTTP server initialization implementation.
+    - One shared HTTP server cleanup implementation.
+    - Six integration test files using the shared server helper.
+    - One shared authentication helper implementation.
+- SonarQube quality gate verification pending.
 
 ### TODO RR-008 [COMPLETED]: Preserve client responses for request-body parsing errors
 
