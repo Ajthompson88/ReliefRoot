@@ -12,6 +12,7 @@
         "lint": "eslint",
         "format": "prettier --write .",
         "test": "tsx --test apps/api/tests/*.test.ts",
+        "typecheck:tests": "tsc -p apps/api/tests/tsconfig.json",
         "format:check": "prettier --check .",
         "prepare": "husky",
         "docker:up": "docker compose -f docker/docker-compose.yml up -d",
