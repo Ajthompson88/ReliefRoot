@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { once } from "node:events";
-import type { AddressInfo } from "node:net";
+import { startTestServer } from "./helpers/testServer.js";
 import { test } from "node:test";
 
 import express from "express";
@@ -32,19 +31,7 @@ test("global HTTP error handling", async (t) => {
 
     app.use(errorHandler);
 
-    const server = app.listen(0, "127.0.0.1");
-
-    t.after(
-        () =>
-            new Promise<void>((resolve, reject) => {
-                server.close((error) => (error ? reject(error) : resolve()));
-                server.closeAllConnections();
-            })
-    );
-
-    await once(server, "listening");
-
-    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const base = await startTestServer(app, t);
     await t.test("accept valid JSON", async () => {
         const response = await fetch(`${base}/test/body`, {
             method: "POST",

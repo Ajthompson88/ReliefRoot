@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { once } from "node:events";
-import type { AddressInfo } from "node:net";
+import { startTestServer } from "./helpers/testServer.js";
 import { test } from "node:test";
 
 import express from "express";
@@ -92,19 +91,7 @@ test("registration username normalization", async (t) => {
     app.use("/api/v1/auth", authRouter);
     app.use(errorHandler);
 
-    const server = app.listen(0, "127.0.0.1");
-
-    t.after(
-        () =>
-            new Promise<void>((resolve, reject) => {
-                server.close((error) => (error ? reject(error) : resolve()));
-                server.closeAllConnections();
-            })
-    );
-
-    await once(server, "listening");
-
-    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const base = await startTestServer(app, t);
 
     async function register(body: Record<string, unknown>) {
         return fetch(`${base}/api/v1/auth/register`, {

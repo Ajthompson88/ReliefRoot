@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
-import { once } from "node:events";
-import type { AddressInfo } from "node:net";
+import { startTestServer } from "./helpers/testServer.js";
 import { test } from "node:test";
 
 import express from "express";
@@ -52,7 +51,11 @@ test("session write validation", async (t) => {
     stub(prisma.product, "findFirst", async ({ where }: { where: Record<string, unknown> }) => {
         const product = products.get(where.id as string);
 
-        return product?.organizationId === where.organizationId ? { id: product.id } : null;
+        if (!product || product.organizationId !== where.organizationId) {
+            return null;
+        }
+
+        return { id: product.id };
     });
 
     stub(prisma.metric, "findMany", async () => []);
@@ -111,19 +114,7 @@ test("session write validation", async (t) => {
     app.use("/api/v1/sessions", sessionRouter);
     app.use(errorHandler);
 
-    const server = app.listen(0, "127.0.0.1");
-
-    t.after(
-        () =>
-            new Promise<void>((resolve, reject) => {
-                server.close((error) => (error ? reject(error) : resolve()));
-                server.closeAllConnections();
-            })
-    );
-
-    await once(server, "listening");
-
-    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    const base = await startTestServer(app, t);
 
     const loginResponse = await fetch(`${base}/test/session`, {
         method: "POST",

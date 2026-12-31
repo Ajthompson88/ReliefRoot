@@ -1,7 +1,12 @@
+import { Prisma } from "../generated/prisma/client.js";
 import { AcquisitionType, ProductType } from "../generated/prisma/enums.js";
 
 import prisma from "../lib/prisma.js";
 import { ApiError } from "../utils/apiError.js";
+
+function isForeignKeyConstraintError(error: unknown) {
+    return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003";
+}
 
 async function validateCultivarReference(cultivarId?: string | null) {
     if (cultivarId === undefined || cultivarId === null) return;
@@ -138,9 +143,17 @@ export async function deleteProduct(id: string, organizationId: string) {
         return null;
     }
 
-    return prisma.product.delete({
-        where: {
-            id: existingProduct.id,
-        },
-    });
+    try {
+        return await prisma.product.delete({
+            where: {
+                id: existingProduct.id,
+            },
+        });
+    } catch (error) {
+        if (isForeignKeyConstraintError(error)) {
+            throw new ApiError(409, "Cannot delete a product with associated sessions.");
+        }
+
+        throw error;
+    }
 }
