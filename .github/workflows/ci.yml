@@ -52,3 +52,30 @@ jobs:
               env:
                   SESSION_SECRET: ci-test-session-secret
               run: npm test
+    python-cli:
+        runs-on: ubuntu-24.04
+
+        steps:
+            - name: Checkout Repository
+              uses: actions/checkout@v5
+
+            - name: Setup Python
+              uses: actions/setup-python@v6
+              with:
+                  python-version: "3.14"
+                  cache: pip
+                  cache-dependency-path: tools/db-cli/requirements.txt
+
+            - name: Setup Node
+              uses: actions/setup-node@v5
+              with:
+                  node-version: 22
+
+            - name: Create Virtual Environment
+              run: python -m venv .venv
+
+            - name: Install Python Dependencies
+              run: .venv/bin/python -m pip install -r tools/db-cli/requirements.txt
+
+            - name: Run CLI Tests
+              run: npm run cli:test
