@@ -581,30 +581,44 @@ and operates independently of the Express API.
 
 ### Implemented Features
 
-| Feature                   | Description                                                   |
-| ------------------------- | ------------------------------------------------------------- |
-| Table Discovery           | Retrieve available database tables                            |
-| Record Inspection         | View records from a selected table                            |
-| Record Searching          | Search database records using user-provided criteria          |
-| Database Statistics       | Retrieve record counts across database tables                 |
-| Interactive Menu          | Navigate available database operations                        |
-| Environment Configuration | Configure database connectivity through environment variables |
+| Feature                      | Description                                                   |
+| ---------------------------- | ------------------------------------------------------------- |
+| Table Discovery              | Retrieve application tables while excluding internal tables   |
+| Numbered Table Selection     | Select tables using numbered menu entries                     |
+| Record Inspection            | View records from a selected table                            |
+| Record Searching             | Search database records using user-provided criteria          |
+| Database Statistics          | Retrieve record counts across database tables                 |
+| Interactive Menu             | Navigate available database operations                        |
+| Input Validation             | Reject invalid, empty, and out-of-range selections            |
+| Sensitive Data Protection    | Redact authentication session data                            |
+| Environment Configuration    | Configure database connectivity through environment variables |
+| Cross-Platform Launcher      | Execute the CLI using the repository virtual environment      |
+| Automated Regression Testing | Validate CLI behavior using Python unittest                   |
 
 ### CLI Architecture
 
 ```text
-Developer
-    |
-    v
+Developer / IDE
+       |
+       v
+npm CLI Command
+       |
+       v
+Node.js Launcher
+       |
+       v
+Python Virtual Environment
+       |
+       v
 Interactive CLI Menu
-    |
-    v
+       |
+       v
 Database Operation
-    |
-    v
+       |
+       v
 Psycopg
-    |
-    v
+       |
+       v
 PostgreSQL
 ```
 
@@ -617,6 +631,8 @@ The CLI is developed using:
 - python-dotenv
 - PostgreSQL
 - Python virtual environments
+- Node.js for cross-platform CLI execution
+- Python unittest for automated regression testing
 
 ### Database Access and Safety
 
@@ -630,6 +646,9 @@ Database access considerations include:
 - Safe SQL identifier composition
 - Table existence validation
 - Limited record retrieval
+- Exclusion of internal tables from interactive table discovery
+- Authentication session data redaction
+- Validation of numbered table selections
 
 The CLI connects directly to PostgreSQL and does not use
 the Express API's authentication or organization-level
@@ -641,22 +660,32 @@ development environments.
 ### CLI Directory Structure
 
 ```text
-tools/db-cli/
-├── tests/
-├── main.py
-└── requirements.txt
+ReliefRoot/
+├── .venv/                       # Local virtual environment (ignored)
+├── tools/
+│   └── db-cli/
+│       ├── .env                 # Local database configuration (ignored)
+│       ├── launcher.mjs
+│       ├── main.py
+│       ├── requirements.txt
+│       └── tests/
+│           ├── __init__.py
+│           ├── test_database_errors.py
+│           ├── test_display_records.py
+│           └── test_input_validation.py
+└── package.json
 ```
 
 ### Development Roadmap
 
 Future CLI improvements may include:
 
-- Improved interactive table selection
-- Consistent input validation
-- Improved record output formatting
-- Expanded automated test coverage
 - Advanced search and filtering
+- Improved record output formatting
+- Pagination and configurable record limits
 - Database health diagnostics
+- Organization-aware data inspection
+- Expanded automated test coverage
 - Developer workflow automation
 
 The CLI also serves as an independent environment for exploring
@@ -803,11 +832,10 @@ database CLI.
 
 ### Python CLI Setup
 
-Navigate to the CLI directory:
+The Python database CLI requires Python 3.14 and Node.js.
 
-```bash
-cd tools/db-cli
-```
+All setup commands should be executed from the ReliefRoot
+repository root.
 
 Create a Python virtual environment:
 
@@ -815,33 +843,23 @@ Create a Python virtual environment:
 python -m venv .venv
 ```
 
-Activate the virtual environment.
+Install the pinned Python dependencies using the virtual
+environment interpreter.
 
-Windows (Git Bash):
+Windows (Git Bash or PowerShell):
 
 ```bash
-source .venv/Scripts/activate
-```
-
-Windows (PowerShell):
-
-```powershell
-.venv\Scripts\Activate.ps1
+.venv/Scripts/python.exe -m pip install -r tools/db-cli/requirements.txt
 ```
 
 Linux and macOS:
 
 ```bash
-source .venv/bin/activate
+.venv/bin/python -m pip install -r tools/db-cli/requirements.txt
 ```
 
-Install the Python dependencies:
-
-```bash
-python -m pip install -r requirements.txt
-```
-
-Create a `.env` file within `tools/db-cli/` containing:
+Create a `.env` file within `tools/db-cli/` containing
+the local development database configuration:
 
 ```dotenv
 POSTGRES_HOST=127.0.0.1
@@ -851,14 +869,31 @@ POSTGRES_USER=postgres
 POSTGRES_PASSWORD=postgres
 ```
 
-Start the CLI:
+The virtual environment and local database configuration
+are excluded from version control.
+
+Start the PostgreSQL development container:
 
 ```bash
-python main.py
+npm run docker:up
 ```
 
-The PostgreSQL development container must be running before
-launching the CLI.
+Launch the CLI:
+
+```bash
+npm run cli
+```
+
+The Node.js launcher automatically selects the appropriate
+Python interpreter from the repository virtual environment.
+
+Manual virtual environment activation is not required when
+using the npm CLI commands.
+
+| Command            | Purpose                             |
+| ------------------ | ----------------------------------- |
+| `npm run cli`      | Launch the interactive database CLI |
+| `npm run cli:test` | Execute Python CLI regression tests |
 
 ### Infrastructure Management
 
@@ -915,32 +950,57 @@ application behavior.
 
 ### Python CLI Testing
 
-The Python database CLI maintains a separate test directory
-for validating CLI behavior.
+### Python CLI Testing
 
-Current testing efforts focus on:
+The Python database CLI uses the standard library unittest
+framework to execute automated regression tests.
 
-- User input validation
-- Table selection validation
-- Invalid input handling
-- Database operation behavior
+Tests are maintained within `tools/db-cli/tests/` and use
+mocked database dependencies where appropriate.
 
-Python CLI testing will continue to expand alongside
-the development of new CLI functionality.
+Current automated coverage includes:
+
+- Database connection failure handling
+- Record display behavior
+- Decimal value formatting
+- Authentication session data redaction
+- Empty input rejection
+- Numbered table selection validation
+- Negative and zero selection rejection
+- Out-of-range selection rejection
+- Nonnumeric, decimal, and unsupported Unicode input rejection
+- Search input validation
+
+Execute the Python regression test suite from the repository
+root:
+
+```bash
+npm run cli:test
+```
+
+The npm launcher executes the tests using the repository
+virtual environment without requiring manual activation.
+
+The current regression suite contains 14 automated tests.
+
+Python CLI tests are also configured to execute independently
+of the backend regression tests through GitHub Actions.
 
 ### Local Validation
 
 The following commands should be executed from the repository
 root before submitting significant application changes.
 
-| Command                   | Purpose                          |
-| ------------------------- | -------------------------------- |
-| `npm run prisma:generate` | Generate the Prisma Client       |
-| `npm run prisma:validate` | Validate the database schema     |
-| `npm run lint`            | Identify code quality issues     |
-| `npm run format:check`    | Verify formatting consistency    |
-| `npm run build`           | Compile the TypeScript backend   |
-| `npm test`                | Execute backend regression tests |
+| Command                   | Purpose                              |
+| ------------------------- | ------------------------------------ |
+| `npm run prisma:generate` | Generate the Prisma Client           |
+| `npm run prisma:validate` | Validate the database schema         |
+| `npm run lint`            | Identify code quality issues         |
+| `npm run format:check`    | Verify formatting consistency        |
+| `npm run build`           | Compile the TypeScript backend       |
+| `npm test`                | Execute backend regression tests     |
+| `npm run typecheck:tests` | Validate TypeScript test compilation |
+| `npm run cli:test`        | Execute Python CLI regression tests  |
 
 Recommended validation sequence:
 
@@ -961,31 +1021,34 @@ changes through a Node.js 22 development environment.
 The continuous integration pipeline includes:
 
 ```text
-Repository Change
-       |
-       v
-GitHub Actions
-       |
-       v
-Dependency Installation
-       |
-       v
-Prisma Client Generation
-       |
-       v
-Prisma Schema Validation
-       |
-       v
-Linting and Formatting Checks
-       |
-       v
-TypeScript Compilation
-       |
-       v
-Automated Regression Tests
-       |
-       v
-CI Result
+                  Repository Change
+                          |
+                          v
+                    GitHub Actions
+                          |
+             +------------+------------+
+             |                         |
+             v                         v
+        Backend Job               Python CLI Job
+             |                         |
+        Setup Node.js              Setup Python
+             |                         |
+      Install Dependencies         Setup Node.js
+             |                         |
+      Generate Prisma Client       Create Virtual Environment
+             |                         |
+      Validate Prisma Schema       Install Python Dependencies
+             |                         |
+      Lint and Format Checks       Execute CLI Regression Tests
+             |
+      TypeScript Compilation
+             |
+      Backend Regression Tests
+             |                         |
+             +------------+------------+
+                          |
+                          v
+                       CI Result
 ```
 
 This pipeline helps identify regressions, compilation errors,
