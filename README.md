@@ -551,8 +551,10 @@ Implemented validation includes:
 ### Infrastructure Security
 
 - PostgreSQL development port restricted to localhost
-- Database credentials managed through environment variables
-- Authentication session secrets excluded from source control
+- PostgreSQL credentials externalized through environment variables
+- Docker Compose fails when required database variables are missing or empty
+- Local environment files excluded from source control
+- Authentication session secrets managed independently of database credentials
 - Example environment configuration provided through `.env.example`
 
 ### Ongoing Security Improvements
@@ -738,18 +740,85 @@ example file.
 cp .env.example .env
 ```
 
+Generate a secure random value for the PostgreSQL password:
+
+```bash
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+Run the command again to generate an independent authentication
+session secret.
+
 Configure the required environment variables:
 
 ```dotenv
-DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5433/reliefroot"
-SESSION_SECRET="replace-with-a-secure-random-secret"
+POSTGRES_USER=postgres
+POSTGRES_PASSWORD=YOUR_DATABASE_PASSWORD
+POSTGRES_DB=reliefroot
+
+DATABASE_URL="postgresql://postgres:YOUR_DATABASE_PASSWORD@127.0.0.1:5433/reliefroot"
+
+SESSION_SECRET=YOUR_GENERATED_VALUE
 ```
 
-The database credentials shown above are intended for local
-development only.
+Replace the placeholder values with the generated credentials.
+
+The PostgreSQL password must match the password specified in
+`DATABASE_URL`. The authentication session secret must be generated
+independently.
+
+Docker Compose loads the root `.env` file through the provided
+npm scripts. Required PostgreSQL variables must be present and
+non-empty before Docker Compose can start the development database.
 
 Never commit actual environment secrets or production credentials
 to source control.
+
+#### Existing Database Installations
+
+PostgreSQL initialization variables are applied when a new database
+volume is initialized. Changing `POSTGRES_PASSWORD` in the `.env`
+file does not automatically rotate the password of an existing
+database.
+
+For an existing installation, connect to PostgreSQL:
+
+```bash
+docker exec -it reliefroot-postgres psql -U postgres -d reliefroot
+```
+
+Rotate the database password using the interactive PostgreSQL
+password command:
+
+```sql
+\password postgres
+```
+
+Exit PostgreSQL:
+
+```sql
+\q
+```
+
+Update the password in the following locations:
+
+- Root `.env`: `POSTGRES_PASSWORD`
+- Root `.env`: `DATABASE_URL`
+- `tools/db-cli/.env`: `POSTGRES_PASSWORD`
+
+Verify application connectivity before recreating the database
+container.
+
+If Prisma reports an authentication failure, check whether an
+existing shell-level `DATABASE_URL` is overriding the updated
+environment file.
+
+Back up important database contents before performing credential
+rotation or infrastructure maintenance.
+
+Do not remove the persistent PostgreSQL volume when rotating
+credentials. Running Docker Compose with `down -v` removes the
+database volume and its stored data.
 
 ### 4. Start the Database
 
@@ -866,11 +935,17 @@ POSTGRES_HOST=127.0.0.1
 POSTGRES_PORT=5433
 POSTGRES_DB=reliefroot
 POSTGRES_USER=postgres
-POSTGRES_PASSWORD=postgres
+POSTGRES_PASSWORD=YOUR_DATABASE_PASSWORD
 ```
 
-The virtual environment and local database configuration
-are excluded from version control.
+The database name, username, and password must match the
+PostgreSQL configuration defined in the root `.env` file.
+
+When database credentials are rotated, update both environment
+files to maintain consistent database connectivity.
+
+The virtual environment and local environment configuration
+files are excluded from version control.
 
 Start the PostgreSQL development container:
 

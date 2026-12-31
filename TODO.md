@@ -79,6 +79,56 @@ Acceptance criteria:
 - [ ] Verify standard project validation passes.
 - [ ] Resolve the corresponding SonarCloud security finding.
 
+### TODO RR-015 [IN PROGRESS]: Externalize PostgreSQL development credentials
+
+Priority: High
+
+Docker Compose contains hardcoded PostgreSQL development credentials,
+creating a security concern identified by SonarCloud. Externalize
+database credentials while preserving existing development data
+and application connectivity.
+
+Acceptance criteria:
+
+- [x] Remove hardcoded PostgreSQL credentials from Docker Compose.
+- [x] Require non-empty PostgreSQL environment variables.
+- [x] Update the root environment configuration template.
+- [x] Explicitly load the root environment file through Docker npm scripts.
+- [x] Verify actual environment files are excluded from version control.
+- [x] Rotate the existing PostgreSQL database password.
+- [x] Verify Prisma and Python CLI database connectivity.
+- [x] Recreate the PostgreSQL container without removing its persistent volume.
+- [x] Verify existing database records and migration history remain intact.
+- [x] Verify standard project validation and regression tests pass.
+- [x] Document environment configuration and credential rotation procedures.
+- [ ] Verify GitHub Actions and SonarCloud checks pass.
+
+Implementation notes:
+
+- Docker Compose requires POSTGRES_USER, POSTGRES_PASSWORD,
+  and POSTGRES_DB through environment variable interpolation.
+- All Docker npm scripts explicitly load the root .env file.
+- PostgreSQL remains restricted to localhost on port 5433.
+- Rotated the existing PostgreSQL password using the interactive
+  PostgreSQL password command.
+- Resolved a stale shell-level DATABASE_URL that prevented Prisma
+  authentication after credential rotation.
+- Resolved mismatched credentials between the root and Python CLI
+  environment files.
+- Recreated the PostgreSQL container while preserving the existing
+  docker_reliefroot_postgres_data volume.
+- Prisma migration status, database connectivity, lint, formatting,
+  build, test type checking, and regression tests pass.
+- README documents secure credential generation, existing database
+  password rotation, environment synchronization, and volume preservation.
+- No database schema changes, new dependencies, or migrations required.
+
+## Blocked
+
+None.
+
+## Completed
+
 ### TODO RR-014 [COMPLETED]: Harden Python database CLI execution and usability
 
 **Priority:** Medium
@@ -139,12 +189,6 @@ database inspection tool.
 - [x] TypeScript test compilation.
 - [ ] GitHub Actions Python CLI job.
 - [ ] SonarQube quality gate.
-
-## Blocked
-
-None.
-
-## Completed
 
 ### TODO RR-009 [COMPLETED]: Handle product deletion conflicts without deleting sessions
 
