@@ -79,7 +79,13 @@ Acceptance criteria:
 - [ ] Verify standard project validation passes.
 - [ ] Resolve the corresponding SonarCloud security finding.
 
-### TODO RR-015 [IN PROGRESS]: Externalize PostgreSQL development credentials
+## Blocked
+
+None.
+
+## Completed
+
+### TODO RR-015 [COMPLETED]: Externalize PostgreSQL development credentials
 
 Priority: High
 
@@ -101,7 +107,7 @@ Acceptance criteria:
 - [x] Verify existing database records and migration history remain intact.
 - [x] Verify standard project validation and regression tests pass.
 - [x] Document environment configuration and credential rotation procedures.
-- [ ] Verify GitHub Actions and SonarCloud checks pass.
+- [x] Verify GitHub Actions and SonarCloud checks pass.
 
 Implementation notes:
 
@@ -122,12 +128,6 @@ Implementation notes:
 - README documents secure credential generation, existing database
   password rotation, environment synchronization, and volume preservation.
 - No database schema changes, new dependencies, or migrations required.
-
-## Blocked
-
-None.
-
-## Completed
 
 ### TODO RR-014 [COMPLETED]: Harden Python database CLI execution and usability
 
